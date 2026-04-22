@@ -46,6 +46,10 @@ bool screenAsleep = false;
 unsigned long screenIdleSince = 0;
 const unsigned long SCREEN_SLEEP_MS = 15000;
 
+unsigned long lastResetMillis = 0;
+int resetCount = 0;
+const unsigned long RESET_BANNER_MS = 2500;
+
 // --- Status tracking ---
 bool wifiConnected = false;
 int lastHttpCode = -999;
@@ -159,7 +163,9 @@ void loop() {
   static bool prevResetBtn = HIGH;
   bool resetBtn = digitalRead(resetButtonPin);
   if (prevResetBtn == HIGH && resetBtn == LOW) {
-    Serial.println("Reset button pressed.");
+    resetCount++;
+    lastResetMillis = millis();
+    Serial.printf("Reset button pressed (#%d).\n", resetCount);
     haltUntilPowerCycle = false;
     safetyMaxRunTripped = false;
     lastHttpMsg = "RESET";
@@ -234,7 +240,8 @@ void loop() {
   }
 
   // --- Display sleep/wake ---
-  bool systemIdle = !pumpOn && !haltUntilPowerCycle && !safetyMaxRunTripped;
+  bool recentReset = (lastResetMillis > 0 && millis() - lastResetMillis < RESET_BANNER_MS);
+  bool systemIdle = !pumpOn && !haltUntilPowerCycle && !safetyMaxRunTripped && !recentReset;
 
   if (displayAvailable) {
     if (systemIdle) {
@@ -254,7 +261,11 @@ void loop() {
     if (!screenAsleep) {
       display.clearDisplay();
       display.setCursor(0, 0);
-      if (haltUntilPowerCycle) {
+      if (recentReset) {
+        display.print("!! RESET #");
+        display.print(resetCount);
+        display.println(" !!");
+      } else if (haltUntilPowerCycle) {
         display.println("!! HALT: RESET ESP !!");
       } else if (safetyMaxRunTripped) {
         display.println("!! SAFE: 60s MAX !!");
