@@ -155,16 +155,14 @@ void loop() {
   if (millis() - lastLoopTime < LOOP_DELAY) return;
   lastLoopTime = millis();
 
-  // --- Reset button (falling edge, only acts on active latches) ---
+  // --- Reset button (falling edge: clears latches on every press) ---
   static bool prevResetBtn = HIGH;
   bool resetBtn = digitalRead(resetButtonPin);
   if (prevResetBtn == HIGH && resetBtn == LOW) {
-    if (haltUntilPowerCycle || safetyMaxRunTripped) {
-      Serial.println("Reset button: clearing safety latches.");
-      haltUntilPowerCycle = false;
-      safetyMaxRunTripped = false;
-      lastHttpMsg = "RESET";
-    }
+    Serial.println("Reset button pressed.");
+    haltUntilPowerCycle = false;
+    safetyMaxRunTripped = false;
+    lastHttpMsg = "RESET";
   }
   prevResetBtn = resetBtn;
 
